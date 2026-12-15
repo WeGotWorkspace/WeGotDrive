@@ -1,0 +1,87 @@
+{
+  "_format": "status: pending (no test yet, not proven), required (the gate fails unless tests in the named type ran and passed), external (proven by the web repository). proof 'gate' means the gate's own build and test steps are the proof. See .agents/skills/testing/SKILL.md.",
+  "invariants": [
+    {
+      "id": "no-lost-bytes",
+      "statement": "No local bytes are lost: after any sequence of edits, deletes, moves, restarts and offline periods, every content the user wrote exists on the server or is still dirty on disk.",
+      "test": "NoLostBytesModelTests",
+      "chunk": "core-conflict-rules",
+      "status": "pending"
+    },
+    {
+      "id": "no-overwrite-of-newer",
+      "statement": "A write never overwrites a newer server version: a modify names its base version and a delete names the version seen.",
+      "test": "ConflictRulesTests",
+      "chunk": "core-conflict-rules",
+      "status": "pending"
+    },
+    {
+      "id": "reconcile-never-wipes",
+      "statement": "Reconcile never wipes: after cannotCalculateChanges the store ends with the server's tree and the system saw ordinary changes.",
+      "test": "ReconcileTests",
+      "chunk": "core-store-reconcile",
+      "status": "pending"
+    },
+    {
+      "id": "hidden-paths",
+      "statement": "Hidden dot folders and their descendants never reach the system.",
+      "test": "HiddenPathFilterTests",
+      "chunk": "core-store-reconcile",
+      "status": "pending"
+    },
+    {
+      "id": "single-flight-refresh",
+      "statement": "Refresh is single-flight across processes: two processes with the same refresh token produce one refresh.",
+      "test": "CrossProcessRefreshTests",
+      "chunk": "core-traffic-governor",
+      "status": "pending"
+    },
+    {
+      "id": "traffic-budget",
+      "statement": "The pacer never exceeds the announced budget when several domains and an upload run together.",
+      "test": "TrafficGovernorTests",
+      "chunk": "core-traffic-governor",
+      "status": "pending"
+    },
+    {
+      "id": "sign-out-keeps-unsent",
+      "statement": "Sign-out never removes unsent files unless the person chose Discard, and a file saved while the dialog is open counts too.",
+      "test": "SignOutPolicyTests",
+      "chunk": "app-sign-in-out",
+      "status": "pending"
+    },
+    {
+      "id": "pause-loses-nothing",
+      "statement": "Pausing loses nothing and sends nothing, and resuming pulls the feed before any upload.",
+      "test": "PauseSyncTests",
+      "chunk": "app-pause-sync",
+      "status": "pending"
+    },
+    {
+      "id": "wake-is-a-hint",
+      "statement": "A wake is only a hint: with wakes lost, doubled or forged, the client ends in the same state as with none.",
+      "test": "WakeHintTests",
+      "chunk": "native-wake-relay",
+      "status": "pending"
+    },
+    {
+      "id": "web-apps-still-sync",
+      "statement": "After the server chunks land, the existing web apps still sync files.",
+      "chunk": "native-mtime, native-conditional-destroy",
+      "status": "external"
+    },
+    {
+      "id": "browser-refresh-cookie",
+      "statement": "The refresh cookie flow used by the web app still works after native sign-in is added.",
+      "chunk": "native-auth-token",
+      "status": "external"
+    },
+    {
+      "id": "main-is-green",
+      "statement": "After each client chunk, main of this repository still builds and passes swift test.",
+      "chunk": "agent-guardrails",
+      "status": "required",
+      "proof": "gate"
+    }
+  ]
+}
