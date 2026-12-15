@@ -1,6 +1,6 @@
 # Native Files client (macOS first, iOS later)
 
-Derived from [spec.md](./spec.md). Chunk layout. Server chunks land in this web repo; client chunks land in the new client repo `files-client` (see the spec's Repo and licence section), except `client-repo-bootstrap`, which creates it.
+Derived from [spec.md](./spec.md). Chunk layout. Server chunks land in this web repo; client chunks land in the new client repo `files-client` (see the spec's Repo and licence section).
 
 ## Goal
 
@@ -68,7 +68,7 @@ Considered: no manual pause in v1 — rejected by Wouter (2026-12-15); pause is 
 
 ## Dependencies
 
-1. `client-repo-bootstrap` first. The repo name is decided: `files-client`.
+1. `agent-guardrails` first, then `client-repo-bootstrap`. No product code before both. The repo name is decided: `files-client`.
 2. Client core, in this order: `core-jmap-client`, then `core-store-reconcile`, `core-conflict-rules` and `core-traffic-governor` in parallel.
 3. `provider-read-only` needs `core-jmap-client` and `core-store-reconcile`.
 4. `provider-write-path` needs `provider-read-only` and `core-conflict-rules`.
@@ -107,6 +107,8 @@ Still open:
 
 ## Invariants
 
+Each one has a row in `.agents/invariants.json`. `swift test --filter` exits 0 when nothing matches, so the commands below prove nothing until the manifest says `required`; from then on the done gate checks that the tests really ran.
+
 - No local bytes are lost: after any sequence of local edits, remote edits, deletes, moves, restarts and offline periods, every content the user wrote exists on the server or is still dirty on disk. A wrong change to a conflict rule or to reconcile drops a byte silently. Proof: `cmd: swift test --filter NoLostBytesModelTests`
 - A write never overwrites a newer server version: a modify names its base version and a delete names the version seen. A wrong change turns a conflict into a silent overwrite. Proof: `cmd: swift test --filter ConflictRulesTests`
 - Reconcile never wipes: after `cannotCalculateChanges` the store ends with the server's tree and the system saw ordinary changes, with no mass delete followed by re-create. A wrong change would mark every item deleted and risk dirty data. Proof: `cmd: swift test --filter ReconcileTests`
@@ -124,14 +126,24 @@ Still open:
 
 Chunk kinds: **server** chunks change `packages/api` in the web repository (`WeGotWorkspace/WeGotWorkspace`). **client** chunks change this repository (`files-client`). **verify** chunks change nothing and prove things.
 
+### Chunk 0: Agent guardrails
+
+- **id:** `agent-guardrails`
+- **Kind:** client
+- **Skill:** developer
+- **Inputs:** the invariants above, and the spec's Testing approach and Licence sections — `path: .agents/specs/000-native-files-client/spec.md:399`
+- **Done when:** `AGENTS.md`, the skills named in the spec and `docs/human-gates.md` exist. `scripts/done-gate.sh` runs locally and in CI and covers: Swift 6 mode with warnings as errors, format and lint, file size with a ratchet, licences of Swift packages, the ban on analytics and crash SDKs, secrets, protected files (entitlements, `Info.plist`, signing, Keychain group), data-safety comments, commit messages and DCO sign-off, doc structure, and the invariants manifest. Every check has a self-test that turns it red. An invariant marked `required` without tests that ran fails the gate, and a `pending` one is printed as not proven. `Package.swift` has only the target `WGWCore` with one small test. The maintainer decided on the branch settings and the third-party skills.
+- **Verify with:** `scripts/done-gate.sh`; `python3 scripts/checks/tests/test_checks.py`; CI green on the first pull request; the settings in `docs/ci-and-repo-settings.md` applied by the maintainer.
+- **Parallel with:** the server chunks
+
 ### Chunk A: Client repo bootstrap
 
 - **id:** `client-repo-bootstrap`
 - **Kind:** client
 - **Skill:** developer
 - **Inputs:** spike code and layout — `path: .agents/specs/000-native-files-client/research/poc-findings.md:6`
-- **Done when:** the repo `files-client` exists with the layout from the spec and the spike code moved in. `LICENSE` is AGPL-3.0-or-later with the App Store exception (AGPL section 7) at the top, marked as awaiting legal review. `CONTRIBUTING.md` says that outside code contributions are not accepted for now and that commits carry a DCO sign-off. CI checks the sign-off and the licences of Swift packages (MIT and Apache-2.0 pass, third-party GPL and AGPL fail, anything else needs a recorded review); a dependency CI cannot read is checked by hand and listed. `THIRD_PARTY_NOTICES.md` exists, and so do `AGENTS.md` and `.agents/` with the skills named in the spec, a macOS CI job running `swift test`, and a Linux job running the core tests. The spike's ad-hoc build script still builds.
-- **Verify with:** CI green on both jobs; `swift build` on a clean clone; a test commit without sign-off and a test dependency with a GPL licence both fail CI.
+- **Done when:** the repo has the layout from the spec, with the targets `WGWSync` and `WGWFileProviderKit` next to `WGWCore`, and the spike code is moved in and passes the done gate (Swift 6 mode, data-safety comments). The minimum macOS and iOS versions are confirmed. `LICENSE` gets the App Store exception (AGPL section 7) at the top, marked as awaiting legal review; the AGPL text itself and `CONTRIBUTING.md` are there already. The macOS and Linux CI jobs cover the new targets. The spike's ad-hoc build script still builds. Guardrails, CI and the licence and sign-off checks belong to `agent-guardrails`.
+- **Verify with:** `scripts/done-gate.sh` on a clean clone, and CI green on both jobs.
 - **Parallel with:** `native-mtime`, `native-conditional-destroy`, `native-changes-paging`, `native-discovery`, `native-auth-token`, `native-traffic-profile`
 
 ### Chunk B: JMAP client and contract harness

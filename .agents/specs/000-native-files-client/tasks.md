@@ -13,7 +13,8 @@ Where: **server** = this web repo, **client** = the `files-client` repo. UI chun
 
 | id | where | owner / agent | skill | key paths | verify command |
 |----|-------|---------------|-------|-----------|----------------|
-| `client-repo-bootstrap` | client | builder | developer | repo root, `LICENSE`, `CONTRIBUTING.md`, `.agents/`, `Package.swift`, CI (DCO and licence checks) | `swift build` and CI green |
+| `agent-guardrails` | client | builder | developer | `AGENTS.md`, `.agents/`, `scripts/`, `.githooks/`, `.github/`, `.claude/`, `docs/`, `Package.swift` (one target) | `scripts/done-gate.sh`, then CI green and settings applied by Wouter |
+| `client-repo-bootstrap` | client | builder | developer | `Package.swift`, `Sources/`, `App/`, `LICENSE` (App Store exception) | `scripts/done-gate.sh` and CI green |
 | `core-jmap-client` | client | builder | testing | `Sources/WGWCore/`, `Tests/` | `swift test --filter ContractTests` |
 | `core-store-reconcile` | client | builder | testing | `Sources/WGWSync/` | `swift test --filter 'ReconcileTests\|HiddenPathFilterTests\|StoreTests'` |
 | `core-conflict-rules` | client | builder | testing | `Sources/WGWSync/Conflict*` | `swift test --filter 'ConflictRulesTests\|NoLostBytesModelTests'` |
@@ -41,9 +42,10 @@ Where: **server** = this web repo, **client** = the `files-client` repo. UI chun
 ## Notes
 
 - Chunk `id` values match `plan.md`.
+- `agent-guardrails` comes before every client chunk. A chunk that delivers an invariant sets it to `required` in `.agents/invariants.json`.
 - Order: server chunks can start as soon as the spec is approved; client order follows the Dependencies list in `plan.md`.
 - `native-wake-relay` is the exception: it comes after the Mac core and blocks no v1 chunk.
 - The other server chunks are independent of each other and touch different files except `native-mtime` and `native-conditional-destroy`, which share `FileNodeSetService.php`; run those two one after the other.
 - Before any chunk starts, check that none of its open decisions in `plan.md` is still unchecked. O1, O2 and L1 block no chunk from starting.
-- No time estimates; sizes only: small (`native-mtime`, `native-conditional-destroy`, `native-discovery`, `client-adopt-server-v1`), medium (most), large (`core-store-reconcile`, `provider-write-path`, `app-menubar-and-accounts`, `scale-and-resilience`, `ios-shell`, `native-wake-relay`).
+- No time estimates; sizes only: small (`native-mtime`, `native-conditional-destroy`, `native-discovery`, `client-adopt-server-v1`), medium (most, also `agent-guardrails`), large (`core-store-reconcile`, `provider-write-path`, `app-menubar-and-accounts`, `scale-and-resilience`, `ios-shell`, `native-wake-relay`).
 - On scope change: update the Epic first (once it exists), then re-sync spec, plan and tasks and the `Source:` line in spec.md.

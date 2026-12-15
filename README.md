@@ -4,11 +4,23 @@ A native Files client for WeGotWorkspace: your Drive as a folder in Finder on ma
 
 ## Status
 
-Specification only. No client code has been built here yet. A throw-away spike proved the idea on a Mac; its findings are in the spec's `research/` folder.
+Specification and guardrails only. No client code has been built here yet; the Swift package holds one helper and its test, so the checks have something to run. A throw-away spike proved the idea on a Mac; its findings are in the spec's `research/` folder.
 
 - Spec: [`.agents/specs/000-native-files-client/spec.md`](.agents/specs/000-native-files-client/spec.md)
 - Plan and chunks: [`plan.md`](.agents/specs/000-native-files-client/plan.md) and [`tasks.md`](.agents/specs/000-native-files-client/tasks.md)
 - Research: [`research/`](.agents/specs/000-native-files-client/research/)
+
+## Working here
+
+```bash
+scripts/setup.sh
+```
+
+```bash
+scripts/done-gate.sh
+```
+
+The first turns on the git hooks, the second runs every check that CI runs. Rules are in [`AGENTS.md`](AGENTS.md), and what a person has to do is in [`docs/human-gates.md`](docs/human-gates.md).
 
 ## Related repository
 

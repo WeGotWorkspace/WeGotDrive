@@ -377,7 +377,7 @@ Direction (D1): the client is **AGPL-3.0-or-later with an App Store exception**,
 
 1. `CONTRIBUTING.md` says that outside code contributions are not accepted for now.
 2. The exception is in `LICENSE` from the start, in any case before the first release and before the first outside contribution.
-3. Every new dependency gets a licence check. MIT and Apache-2.0 are fine; third-party GPL or AGPL code is not allowed, because our exception cannot cover code we do not own. Anything else (BSD, ISC, MPL, LGPL) is looked at case by case.
+3. Every new dependency gets a licence check. MIT, Apache-2.0, BSD and ISC are fine; third-party GPL or AGPL code is not allowed, because our exception cannot cover code we do not own. Anything else (MPL, LGPL) is looked at case by case.
 4. A lawyer reviews the text of the exception before the App Store submission.
 
 **Uncertain, for the lawyer**: whether the wording is enough for the App Store terms as they stand; whether a DCO sign-off under a licence text with an exception is enough to carry that exception; and whether the exception also needs to cover TestFlight.
@@ -392,9 +392,9 @@ Direction (D1): the client is **AGPL-3.0-or-later with an App Store exception**,
 
 ### Agents and skills for the new repo
 
-Bring from `.agents/skills/` (general): `developer`, `plan-feature` (with `specs/_template`), `git-workflow`, `code-review`, `security`, `clean-code`, `testing`, `verify-issue`, `document`. Leave out the web-specific ones: `apps-ui`, `storybook`, `client-transport`, `dev-environment`, `api`, `workspace`, `live-source`, `meet`, `accessibility` (replace it with a Swift one). `english-only.md` and `plain-language.md` from `developer` come along. Add a short `swift-client` skill: the sync model in this spec as rules, the "no lost bytes" principles, and how to run the contract and Finder tests.
+Chunk `agent-guardrails` put these in place before any product code. Rules for agents are in [AGENTS.md](../../../AGENTS.md), what a person decides is in [human-gates.md](../../../docs/human-gates.md), and CI is in [ci-and-repo-settings.md](../../../docs/ci-and-repo-settings.md). Eleven skills live in `.agents/skills/`. Nine are rewritten for Swift after the web repo's example: `developer`, `plan-feature`, `git-workflow`, `code-review`, `security`, `clean-code`, `testing`, `verify-issue`, `document`. Two are new: `swift-client` (this sync model as rules) and `file-provider` (what the spike taught). `scripts/done-gate.sh` runs the checks, locally and in CI, and `.agents/invariants.json` ties each invariant in the plan to its test. There is no accessibility or SwiftUI skill yet; write one when the first UI chunk starts.
 
-From the [Swift-Agent-Skills](https://github.com/twostraws/Swift-Agent-Skills) list (a link list under the MIT licence; it states no per-skill licence and tells readers to read each skill before installing and to trust the author): worth reading first are Swift Concurrency Pro (Paul Hudson), Swift Testing Pro (Paul Hudson), Swift Security Expert (Ivan Magda; Keychain and credentials), Background Execution Skill (Anton Novoselov; relevant to iOS), SwiftUI Pro (menu bar and settings UI) and an accessibility skill such as iOS Accessibility Agent Skill (Daniel Devesa). Later, for iOS release: App Store Review. Each is a separate repository with its own licence, which I have not read; none gets installed without reading it. The list's own contribution rule asks for MIT, Apache-2.0, BSD, ISC or Unlicense licences, which is a useful first filter.
+Skills from the [Swift-Agent-Skills](https://github.com/twostraws/Swift-Agent-Skills) list were read and assessed in [third-party-skills.md](../../../docs/third-party-skills.md). None is installed; the maintainer decides.
 
 ## Testing approach
 
