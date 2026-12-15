@@ -1,0 +1,4 @@
+{
+  "_format": "One entry per package: name (identity in Package.resolved), url, at (version or revision whose LICENSE was read), licence (SPDX), decision (link or date and who, only when the licence is not MIT, Apache-2.0, BSD or ISC).",
+  "packages": []
+}

@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+PYTHONDONTWRITEBYTECODE=1 exec python3 "$(git rev-parse --show-toplevel)/scripts/checks/commits.py" --message "$1"

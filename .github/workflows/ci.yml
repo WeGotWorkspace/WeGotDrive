@@ -1,0 +1,90 @@
+name: CI
+
+# Runs scripts/done-gate.sh, split over a cheap Linux job and a macOS job.
+# "gate" is the one check that branch protection asks for. Costs: docs/ci-and-repo-settings.md.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      swift: ${{ steps.changed.outputs.swift }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Done gate without Swift (pull request)
+        if: github.event_name == 'pull_request'
+        run: scripts/done-gate.sh --no-swift --require-signoff
+      - name: Done gate without Swift (main)
+        if: github.event_name == 'push'
+        run: scripts/done-gate.sh --no-swift --skip-commits
+      - name: Does this change need the macOS runner?
+        id: changed
+        # On main always. Prose alone does not: the plan and the manifest are checked above.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] || git diff --name-only "$GATE_BASE"...HEAD | grep -qvE '\.md$|^LICENSE$'; then
+            echo "swift=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "swift=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  core-on-linux:
+    needs: checks
+    if: needs.checks.outputs.swift == 'true'
+    runs-on: ubuntu-24.04
+    container: swift:6.4
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift build --build-tests
+      - run: swift test
+
+  macos:
+    needs: [checks, core-on-linux]
+    if: needs.checks.outputs.swift == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: swift --version
+      - run: scripts/done-gate.sh --swift-only
+
+  gate:
+    needs: [checks, core-on-linux, macos]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed, or was skipped for a reason
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          SWIFT: ${{ needs.checks.outputs.swift }}
+          LINUX: ${{ needs.core-on-linux.result }}
+          MACOS: ${{ needs.macos.result }}
+        run: |
+          echo "checks=$CHECKS swift=$SWIFT linux=$LINUX macos=$MACOS"
+          [ "$CHECKS" = success ] || exit 1
+          [ "$SWIFT" = false ] && exit 0
+          [ "$LINUX" = success ] && [ "$MACOS" = success ]

@@ -1,0 +1,30 @@
+name: Protected changes
+
+# Red until a person confirmed, in the description, every change to entitlements, Info.plist,
+# signing, the Keychain group, licences, invariants or the guardrails themselves.
+# A workflow of its own, so that editing the description does not start the macOS runner.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: protected-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  protected-changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/checks/protected.py
+        env:
+          GATE_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
