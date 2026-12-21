@@ -364,6 +364,7 @@ files-client/
 - The client repo's CI runs a **contract suite** against a pinned server release on a local stack (never a hosted instance). The web repo adds the mirror test: a server change that breaks a call the client uses fails there first.
 - Breaking changes go through a contract version bump with one previous version still accepted, because a Mac app in the field updates later than a server.
 - The spike's own e2e stack (SQLite, `php -S`, fixed ports) is the template; it must run from the same checkout as the API it tests and one suite at a time.
+- **TLS 1.3 only.** The hosted server accepts TLS 1.3 and nothing older (December 2026), so clients that offer the hybrid post-quantum key exchange X25519MLKEM768 get it. The client uses the system's TLS through `URLSession`, which speaks TLS 1.3 on every OS version it targets, and sets `tlsMinimumSupportedProtocolVersion` to TLS 1.3 so a self-hosted server on TLS 1.2 fails loudly instead of quietly. Another native client in its own repository (D2) brings its own TLS 1.3 stack, such as rustls, Go or OpenSSL 3.5, wherever the system's TLS lacks it; Windows 10's Schannel does.
 
 ### Licence
 
@@ -432,6 +433,7 @@ Skills from the [Swift-Agent-Skills](https://github.com/twostraws/Swift-Agent-Sk
 | V19 | The PushKit file-provider push type, which should wake the extension directly (from memory; not tested in the spike). | `native-wake-relay` |
 | V20 | Whether APNs works for a Mac app distributed outside the App Store. If it does, the Mac doorbell can become a 60 s safety net. | `native-wake-relay` |
 | V21 | Counting unsent changes through the system's pending-items enumerator (from memory; not tested in the spike). | `app-sign-in-out` |
+| V22 | From which macOS and iOS versions `URLSession` negotiates X25519MLKEM768 with the server, and whether a TLS 1.3 minimum breaks sign-in against a self-hosted server on TLS 1.2 with a clear message. | `client-repo-bootstrap` |
 
 ## Decisions (2026-12-15)
 
