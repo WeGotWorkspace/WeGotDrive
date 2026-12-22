@@ -11,7 +11,7 @@ What an agent cannot or may not decide. An agent reports these as "waiting for a
 | Changes to `.entitlements`, `Info.plist`, signing or the Keychain group | They decide what the app may reach, and a mistake can make stored logins unreadable |
 | Changes to licences, invariants or the guardrails | Otherwise an agent can lower its own bar |
 | Anything visible: windows, menus, texts, notifications, icons | UI waits for Wouter, with a screenshot |
-| A change to the sync model or to decisions D1 to D8 | Product decision |
+| A change to the sync model or to decisions D1 to D9 | Product decision |
 
 ## Finder checklist (Wouter)
 

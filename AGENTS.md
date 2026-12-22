@@ -41,7 +41,7 @@ Specs live in `.agents/specs/<issue>-<slug>/` as `spec.md`, `plan.md` and `tasks
 | A new feature, or a change to the sync model | Required, with [plan-feature](.agents/skills/plan-feature/SKILL.md) |
 | A fix, chore, docs or test change | Optional |
 
-The sync model and decisions D1 to D8 change only when the user decides so.
+The sync model and decisions D1 to D9 change only when the user decides so.
 
 ## Skills index
 

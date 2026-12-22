@@ -20,7 +20,7 @@ description: Security rules for the Files client: tokens, Keychain, sign-in, ent
 
 **Network**
 - HTTPS only, with the system's certificate checks. No exception in `Info.plist`, no override in a delegate. A local test stack gets its own test configuration, not the shipped one.
-- TLS 1.2 is the floor and TLS 1.3 the goal (D9). Keep the system's minimum, never lower it, and show a connection below TLS 1.3 as the spec's warning.
+- TLS 1.2 is the floor and TLS 1.3 the goal (D9). Set `tlsMinimumSupportedProtocolVersion` to TLS 1.2 explicitly where the platform has it (Linux has no App Transport Security), never lower, and show a connection below TLS 1.3 as the spec's warning.
 - Do not send the token along on a redirect to another host.
 
 **Server input is untrusted**
