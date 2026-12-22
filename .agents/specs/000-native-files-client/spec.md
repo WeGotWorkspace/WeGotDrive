@@ -19,7 +19,7 @@ The hard part is not the screens. It is a sync model that never silently loses a
 - Mac first, iOS later. A shared Swift Package core without macOS-only APIs (API client, auth, sync state, conflict rules, policy). The File Provider extension is mostly shared. Each platform has its own shell: a menu bar app on the Mac, a normal app on iOS.
 - iOS limits (memory, background time) count from the first line of the sync model: no design choice in the core may need a long-lived process, a held connection, or whole files in memory.
 
-- Product decisions D1 to D8 of 2026-12-15: see [Decisions](#decisions-2026-12-15).
+- Product decisions D1 to D8 of 2026-12-15 and D9 of 2026-12-22: see [Decisions](#decisions-2026-12-15).
 
 ## Non-goals
 
@@ -191,6 +191,8 @@ The host runs a per-IP firewall that bans above about 60 requests a minute (2026
 | `507`, `overQuota`, `413` | `.insufficientQuota`. Items stay dirty. Notification once per hour per domain. Retry on the next ring and when the person frees space. |
 | `429`, `503` | Backoff above. |
 | Network down, DNS, TLS failure | `.serverUnreachable`; resume on reachability. A certificate error is never bypassed; it shows as a sign-in-level problem ("cannot verify this server"). |
+| Server negotiates TLS 1.2 | Not an error. Sync runs; the workspace shows the TLS warning (D9). |
+| Server offers nothing newer than TLS 1.1 | Sign-in-level problem, like a certificate error: "This server's encryption is too old. Ask its administrator to update it." No automatic retry, since waiting does not fix it. Checked first in workspace discovery, before the sign-in page (V22). Work stays dirty and waits. The workspace offers Try again; on success the client resolves the error, signals the working set and waiting work goes up. Which error the extension returns to the system for this case is settled in V22. |
 | `cannotCalculateChanges` | Reconcile. |
 | Paused by the person | No network calls. Work stays dirty and waits; see [Pause syncing](#pause-syncing). |
 | Extension killed during an upload | The next call resumes from `upload_session` (`nextIndex`, part hashes) or re-uploads. The final attach is repeated until `attachInProgress` clears. |
@@ -364,6 +366,7 @@ files-client/
 - The client repo's CI runs a **contract suite** against a pinned server release on a local stack (never a hosted instance). The web repo adds the mirror test: a server change that breaks a call the client uses fails there first.
 - Breaking changes go through a contract version bump with one previous version still accepted, because a Mac app in the field updates later than a server.
 - The spike's own e2e stack (SQLite, `php -S`, fixed ports) is the template; it must run from the same checkout as the API it tests and one suite at a time.
+- **TLS 1.3 preferred, TLS 1.2 accepted with a warning (D9).** The hosted server accepts TLS 1.3 only since 2026-12-22 (saas-infra#36), so clients that offer the hybrid post-quantum key exchange X25519MLKEM768 get it. The client uses the system's TLS through `URLSession` and sets `tlsMinimumSupportedProtocolVersion` to TLS 1.2 explicitly wherever the platform has it: App Transport Security already refuses less on Apple systems, but the Linux build of `WGWCore` has no such guard. TLS 1.2 stays allowed because a self-hosted server on shared hosting gets its TLS version from the hosting company, and its owner often cannot change it. When a workspace's connection negotiates less than TLS 1.3 (`negotiatedTLSProtocolVersion` in the task metrics), the workspace shows a lasting warning, not an error: "This server uses TLS 1.2. The connection is encrypted, but with an older version. Ask its administrator to turn on TLS 1.3." Sync keeps working. The warning is about the TLS version only and promises no post-quantum protection: TLS 1.3 gets that only when both the server and the operating system support X25519MLKEM768, so a Mac before macOS 26 has none and shows no warning. Another native client in its own repository (D2) brings its own TLS 1.3 stack, such as rustls, Go or OpenSSL 3.5, wherever the system's TLS has none; Windows 10's Schannel lacks it.
 
 ### Licence
 
@@ -405,7 +408,8 @@ Skills from the [Swift-Agent-Skills](https://github.com/twostraws/Swift-Agent-Sk
 5. **Many devices behind one IP** (in `native-traffic-profile`): a simulated office of 15 Macs with two domains each, 30 doorbell loops from one IP, against a local server with the `shared` profile. It runs all idle, some active, and all waking within the same minute. Pass: the server log shows at most 60 requests in any minute from that IP, everything counted, and a remote change still arrives everywhere.
 6. **Cold start**: every sync test also runs on a fresh domain with an empty store, as the web side learned from cold browsers.
 7. **iOS** needs a real iPhone: the simulator cannot subscribe to push and cannot run a File Provider the way a device does for background limits. Only the core runs in CI for iOS (compile and unit tests).
-8. **Run a test script before handing it over**: its author runs each step first.
+8. **TLS versions**: contract tests also run through a local TLS front that offers only TLS 1.2, and one that offers only TLS 1.1 (V22). Recent OpenSSL refuses TLS 1.1 by default, so that front needs its own configuration (for example `MinProtocol = TLSv1.1` and `@SECLEVEL=0` in its cipher string).
+9. **Run a test script before handing it over**: its author runs each step first.
 
 ## Verification points (not blocked on; to be proven in the named chunk)
 
@@ -432,6 +436,7 @@ Skills from the [Swift-Agent-Skills](https://github.com/twostraws/Swift-Agent-Sk
 | V19 | The PushKit file-provider push type, which should wake the extension directly (from memory; not tested in the spike). | `native-wake-relay` |
 | V20 | Whether APNs works for a Mac app distributed outside the App Store. If it does, the Mac doorbell can become a 60 s safety net. | `native-wake-relay` |
 | V21 | Counting unsent changes through the system's pending-items enumerator (from memory; not tested in the spike). | `app-sign-in-out` |
+| V22 | From which macOS and iOS versions `URLSession` negotiates X25519MLKEM768 with our server (reported on by default from macOS 26 and iOS 26; older versions get TLS 1.3 without it). Whether `negotiatedTLSProtocolVersion` is filled on every target, including the Linux build of `WGWCore`. Whether a server with nothing newer than TLS 1.1 gives an error the client can tell apart from other network failures, and which `NSFileProviderError` the extension returns to the system for it. Needs a test server that offers only TLS 1.2 and one that offers only TLS 1.1, since the local stack runs `php -S` without TLS. | `core-jmap-client`, `app-sign-in-out` |
 
 ## Decisions (2026-12-15)
 
@@ -447,6 +452,7 @@ Taken by Wouter on 2026-12-15.
 | D6 | Sign-out with unsent files always asks: upload first, keep a copy, or discard. Preselected: keep a copy on an own device, upload first on a shared one. |
 | D7 | Sparkle is the direction for Mac updates, after its licence notices have been read. |
 | D8 | A manual "Pause syncing" is in v1 on the Mac. |
+| D9 | (2026-12-22) The client accepts TLS 1.2 from a self-hosted server and shows a lasting warning; it does not refuse it. Self-hosters on shared hosting cannot choose their TLS version. |
 
 Still open, not blocking:
 
