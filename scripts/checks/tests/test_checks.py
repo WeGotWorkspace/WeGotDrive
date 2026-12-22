@@ -260,6 +260,32 @@ class Docs(Fixture):
         self.expect(1, "does not list x", "docs")
 
 
+class HookEnvironment(unittest.TestCase):
+    def test_a_hooks_git_dir_stays_untouched(self) -> None:
+        """A pre-push from a linked worktree sets GIT_DIR. The fixtures must not write to that repository."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        outer = Path(folder.name)
+
+        def git(*args: str) -> str:
+            return subprocess.run(["git", "-C", str(outer), *args], check=True, capture_output=True, text=True, env=ENV).stdout
+
+        git("init", "-q", "-b", "main")
+        git("-c", "user.name=Outer", "-c", "user.email=outer@example.org", "-c", "commit.gpgsign=false",
+            "commit", "-q", "--allow-empty", "-m", "outer")
+        config = git("config", "--local", "--list")
+
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "FileSize"],
+            capture_output=True, text=True, env={**ENV, "GIT_DIR": str(outer / ".git")},
+        )
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(git("config", "--local", "--list"), config)
+        self.assertEqual(git("branch", "--list", "work"), "")
+        self.assertEqual(git("log", "--format=%s").strip(), "outer")
+
+
 class AgentHook(unittest.TestCase):
     def run_hook(self, command: str) -> int:
         event = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
