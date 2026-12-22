@@ -97,6 +97,7 @@ Decided by Wouter on 2026-12-15 (text in the spec, Decisions):
 - [x] D6 sign-out asks: upload first, keep a copy, discard — `app-sign-in-out`.
 - [x] D7 Sparkle, after reading its licence notices — `mac-distribution`.
 - [x] D8 manual pause in v1 — `app-pause-sync`.
+- [x] D9 (2026-12-22) TLS 1.2 accepted with a lasting warning, not refused — `core-jmap-client`, `app-sign-in-out`.
 
 Still open:
 
@@ -152,7 +153,7 @@ Chunk kinds: **server** chunks change `packages/api` in the web repository (`WeG
 - **Kind:** client
 - **Skill:** testing
 - **Inputs:** spike core files for the JMAP client, upload and download — `path: .agents/specs/000-native-files-client/research/poc-findings.md:6`
-- **Done when:** `WGWCore` has the session, `FileNode` query, get, changes and set, `BlobAssembly` with resume, ranged download, quota, error mapping per the spec's error table, and an `AuthProvider` protocol (the spike password flow is test-only). Contract tests run against a local stack and cover every call in the operations table, with capability detection so the client works before the server chunks land.
+- **Done when:** `WGWCore` has the session, `FileNode` query, get, changes and set, `BlobAssembly` with resume, ranged download, quota, error mapping per the spec's error table, and an `AuthProvider` protocol (the spike password flow is test-only). Contract tests run against a local stack and cover every call in the operations table, with capability detection so the client works before the server chunks land. Each connection reports its negotiated TLS version, and a server with nothing newer than TLS 1.1 maps to its own error (D9, V22).
 - **Verify with:** `swift test --filter ContractTests` against the local stack.
 - **Parallel with:** none
 
@@ -272,7 +273,7 @@ Chunk kinds: **server** chunks change `packages/api` in the web repository (`WeG
 - **Kind:** client
 - **Skill:** developer
 - **Inputs:** spike findings for `notAuthenticated` and `removeDomain` — `path: .agents/specs/000-native-files-client/research/poc-findings-step3.md:29`
-- **Done when:** `ASWebAuthenticationSession` sign-in with PKCE, Keychain items in a shared access group, domain add and remove, sign-out with the unsent count (V21) and Upload first, Keep a copy or Discard with the preselection per device profile and the shared-device warning, a recount just before removal, device revoke, `notAuthenticated` and recovery with `signalErrorResolved`, and a minimal accounts window. V2 is checked on a real Mac. This chunk is UI: a person reviews it before merge.
+- **Done when:** `ASWebAuthenticationSession` sign-in with PKCE, Keychain items in a shared access group, domain add and remove, sign-out with the unsent count (V21) and Upload first, Keep a copy or Discard with the preselection per device profile and the shared-device warning, a recount just before removal, device revoke, `notAuthenticated` and recovery with `signalErrorResolved`, and a minimal accounts window. The TLS 1.2 warning and the too-old-encryption problem show as the spec says (D9, V22). V2 is checked on a real Mac. This chunk is UI: a person reviews it before merge.
 - **Verify with:** `swift test --filter SignOutPolicyTests` and the manual sign-out and revoked-token checklist.
 - **Parallel with:** `core-traffic-governor` follow-up work only
 

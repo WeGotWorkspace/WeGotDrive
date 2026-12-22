@@ -32,7 +32,7 @@ description: Entry point for work in the Files client: repository layout, which 
 1. Read the chunk in `plan.md` first. Its "Done when" is the target, its non-goals are the fence.
 2. Check the open decisions in `plan.md`. If one blocks your chunk, ask.
 3. Stay inside the chunk. Report other problems, do not fix them along the way.
-4. What the spike saw is evidence from one Mac. Points marked V1 to V21 in the spec are unproven. Do not build on one as if it were known.
+4. What the spike saw is evidence from one Mac. Points marked V1 to V22 in the spec are unproven. Do not build on one as if it were known.
 5. Something Apple's documentation does not say: try it on a real mount and write down what you saw.
 
 More: [multitask.md](multitask.md), [english-only.md](english-only.md), [plain-language.md](plain-language.md).
