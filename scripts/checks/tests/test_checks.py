@@ -13,6 +13,9 @@ from pathlib import Path
 CHECKS = Path(__file__).resolve().parents[1]
 HOOK = CHECKS.parents[1] / ".claude" / "hooks" / "guard-bash.py"
 TICK = "- [x] Protected change reviewed by a human: "
+# A git hook runs with GIT_DIR and friends set. Passed on, they send every git call
+# below to the repository being pushed instead of the fixture.
+ENV = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 # Put together here, so that this file does not trip the secrets check itself.
 FAKE_TOKEN = "ghp_" + "a1B2" * 9
 PLAN = "## Invariants\n\n- Bytes: kept. Proof: `cmd: swift test --filter BytesTests`\n"
@@ -37,7 +40,7 @@ class Fixture(unittest.TestCase):
         self.git("checkout", "-q", "-b", "work")
 
     def git(self, *args: str) -> None:
-        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, env=ENV)
 
     def write(self, path: str, text: str) -> None:
         target = self.root / path
@@ -56,7 +59,7 @@ class Fixture(unittest.TestCase):
         self.write(".agents/invariants.json", json.dumps({"invariants": [row]}))
 
     def run_check(self, name: str, *args: str, **env: str) -> tuple[int, str]:
-        clean = {k: v for k, v in os.environ.items() if k not in ("PR_BODY", "GATE_BASE")}
+        clean = {k: v for k, v in ENV.items() if k not in ("PR_BODY", "GATE_BASE")}
         result = subprocess.run(
             [sys.executable, str(CHECKS / f"{name}.py"), *args],
             capture_output=True, text=True, env={**clean, "GATE_ROOT": str(self.root), **env},
@@ -255,6 +258,32 @@ class Docs(Fixture):
     def test_skill_outside_the_index(self) -> None:
         self.write("AGENTS.md", "nothing\n")
         self.expect(1, "does not list x", "docs")
+
+
+class HookEnvironment(unittest.TestCase):
+    def test_a_hooks_git_dir_stays_untouched(self) -> None:
+        """A pre-push from a linked worktree sets GIT_DIR. The fixtures must not write to that repository."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        outer = Path(folder.name)
+
+        def git(*args: str) -> str:
+            return subprocess.run(["git", "-C", str(outer), *args], check=True, capture_output=True, text=True, env=ENV).stdout
+
+        git("init", "-q", "-b", "main")
+        git("-c", "user.name=Outer", "-c", "user.email=outer@example.org", "-c", "commit.gpgsign=false",
+            "commit", "-q", "--allow-empty", "-m", "outer")
+        config = git("config", "--local", "--list")
+
+        result = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "FileSize"],
+            capture_output=True, text=True, env={**ENV, "GIT_DIR": str(outer / ".git")},
+        )
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(git("config", "--local", "--list"), config)
+        self.assertEqual(git("branch", "--list", "work"), "")
+        self.assertEqual(git("log", "--format=%s").strip(), "outer")
 
 
 class AgentHook(unittest.TestCase):
